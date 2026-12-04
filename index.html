@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Koreksi Literasi PGK - MIS Tanbihul Athfal</title>
+    <!-- Favicon Logo Scanner -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23065f46'/%3E%3Cpath d='M9 6H7a2 2 0 0 0-2 2v2M23 6h2a2 2 0 0 1 2 2v2M9 26H7a2 2 0 0 1-2-2v-2M23 26h2a2 2 0 0 0 2-2v-2M5 16h22' stroke='%23a7f3d0' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: 84px;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 9999px;
+        }
+        /* NEVER use flex justify-center on overflow scroll containers, or left edge gets clipped! */
+        .canvas-scroll-viewport {
+            display: block;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 8px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Compact Mobile Top App Bar with School Logo -->
+    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-2 flex items-center justify-between gap-2.5">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="bg-white p-1 rounded-xl shadow-xs shrink-0 flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10">
+                    <img src="https://iili.io/CU1QcrJ.png" alt="Logo MIS Tanbihul Athfal" class="w-7 h-7 sm:w-8 sm:h-8 object-contain">
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Koreksi Literasi PGK</h1>
+                    <p class="text-[11px] text-emerald-200 font-medium truncate">MIS Tanbihul Athfal • Deteksi Silang (X)</p>
+                </div>
+            </div>
+            <button onclick="switchTab('kunci')" class="shrink-0 bg-emerald-900/90 hover:bg-emerald-950 border border-emerald-600/50 px-3 py-1.5 rounded-xl text-right transition active:scale-95">
+                <div class="text-[10px] text-emerald-300 font-medium leading-none flex items-center justify-end gap-1">
+                    <span>Mapel Aktif</span>
+                    <i data-lucide="chevron-right" class="w-3 h-3"></i>
+                </div>
+                <div class="text-xs font-bold text-white truncate max-w-[125px] sm:max-w-[185px] mt-0.5" id="header-preset-name">Belum Diatur</div>
+            </button>
+        </div>
+    </header>
+
+    <!-- Magnifier Loupe Overlay (Appears automatically while dragging corner handles on mobile) -->
+    <div id="magnifier-loupe" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center">
+        <div class="w-32 h-32 rounded-full border-4 border-white shadow-2xl overflow-hidden bg-slate-900 ring-2 ring-emerald-600 relative">
+            <canvas id="loupe-canvas" width="128" height="128" class="w-full h-full block"></canvas>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="w-full h-[1.5px] bg-red-500/85"></div>
+            </div>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div class="h-full w-[1.5px] bg-red-500/85"></div>
+            </div>
+        </div>
+        <span id="loupe-label" class="mt-1.5 bg-slate-900/90 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow">
+            Paskan ke Sudut Kotak
+        </span>
+    </div>
+
+    <!-- Adaptive Portrait + Landscape Full-Screen Mobile Camera Viewfinder Modal -->
+    <div id="camera-fullscreen-modal" class="hidden fixed inset-0 z-50 bg-black flex flex-col landscape:flex-row">
+        
+        <!-- Camera Top/Left Floating Info Bar -->
+        <div class="relative z-20 bg-gradient-to-b from-black/80 to-transparent landscape:bg-none landscape:absolute landscape:top-3 landscape:left-3 px-4 pt-3 pb-4 landscape:p-0 flex items-center justify-between text-white pointer-events-none">
+            <div class="bg-black/65 backdrop-blur-xs px-3 py-1.5 rounded-xl border border-white/15">
+                <h2 class="text-xs sm:text-sm font-bold flex items-center gap-1.5">
+                    <i data-lucide="camera" class="w-4 h-4 text-emerald-400"></i> Kamera Pemindai LJK
+                </h2>
+                <p class="text-[10px] sm:text-[11px] text-slate-200">Pas-kan kedua tabel di dalam bingkai (otomatis terpotong rapi)</p>
+            </div>
+            <button onclick="stopCamera()" class="landscape:hidden pointer-events-auto w-10 h-10 rounded-full bg-white/20 active:bg-white/30 flex items-center justify-center text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Video Stream + Viewfinder Frame Guide Overlay -->
+        <div class="relative flex-1 flex items-center justify-center overflow-hidden bg-black">
+            <video id="camera-video" autoplay playsinline class="w-full h-full object-cover"></video>
+            
+            <!-- Viewfinder Alignment Overlay -->
+            <div class="absolute inset-0 pointer-events-none flex items-center justify-center p-3 sm:p-5">
+                <div id="camera-crop-guide" class="w-[92%] max-w-2xl aspect-[16/10] landscape:h-[84%] landscape:w-auto landscape:aspect-[16/10] border-2 border-dashed border-white/85 rounded-2xl p-2.5 flex flex-col justify-between bg-black/5 shadow-[0_0_0_9999px_rgba(0,0,0,0.42)]">
+                    <div class="text-center">
+                        <span class="bg-black/75 text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
+                            Area Pindai Otomatis (No. 1–20)
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 sm:gap-5 h-[82%] my-auto">
+                        <div class="border-2 border-emerald-400 bg-emerald-500/10 rounded-xl flex items-center justify-center">
+                            <span class="bg-emerald-950/85 text-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded">Tabel 1–10</span>
+                        </div>
+                        <div class="border-2 border-blue-400 bg-blue-500/10 rounded-xl flex items-center justify-center">
+                            <span class="bg-blue-950/85 text-blue-200 text-[11px] font-bold px-2.5 py-0.5 rounded">Tabel 11–20</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Camera Controls Bar: Bottom in Portrait, Compact Right Sidebar in Landscape -->
+        <div class="relative z-20 bg-black/90 landscape:w-24 landscape:h-full px-5 py-4 landscape:px-2 landscape:py-4 flex flex-row landscape:flex-col items-center justify-around border-t landscape:border-t-0 landscape:border-l border-white/15">
+            
+            <!-- Flash / Torch Toggle Button -->
+            <button id="btn-torch-toggle" onclick="toggleCameraTorch()" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[56px]">
+                <div id="torch-icon-wrap" class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center transition">
+                    <i data-lucide="flashlight" class="w-5 h-5"></i>
+                </div>
+                <span id="torch-label" class="text-[10px] font-semibold">Flash Off</span>
+            </button>
+
+            <!-- Big Shutter Button -->
+            <button onclick="capturePhoto()" class="w-16 h-16 sm:w-18 sm:h-18 p-1.5 rounded-full border-4 border-white bg-emerald-500 active:scale-90 transition shadow-xl flex items-center justify-center" aria-label="Jepret Foto">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white flex items-center justify-center text-emerald-700">
+                    <i data-lucide="aperture" class="w-7 h-7"></i>
+                </div>
+            </button>
+
+            <!-- Gallery / Native Camera / Close Button -->
+            <div class="flex flex-row landscape:flex-col items-center gap-3">
+                <button onclick="stopCamera(); document.getElementById('native-camera-input').click();" class="flex flex-col items-center gap-1 text-white/80 active:text-white min-w-[56px]">
+                    <div class="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[10px] font-medium">Kamera HP</span>
+                </button>
+                <button onclick="stopCamera()" class="hidden landscape:flex flex-col items-center gap-1 text-red-300 active:text-white min-w-[52px]">
+                    <div class="w-10 h-10 rounded-full bg-red-500/25 flex items-center justify-center">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-[10px] font-medium">Tutup</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Student Itemized Score Detail Modal -->
+    <div id="student-detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeStudentDetailModal(event)">
+        <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 max-h-[88vh] flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+            <!-- Modal Header -->
+            <div class="px-4 py-3.5 bg-emerald-800 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-emerald-950/70 text-emerald-200" id="detail-subject-badge">Mapel</span>
+                        <span class="text-[10px] font-semibold text-emerald-200 truncate" id="detail-mode-text">Mode Penskoran</span>
+                    </div>
+                    <h3 class="text-base font-extrabold truncate mt-1" id="detail-student-name">Nama Siswa</h3>
+                </div>
+                <button onclick="closeStudentDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-90 flex items-center justify-center text-white shrink-0 transition" aria-label="Tutup Detail">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Summary Strip inside Modal -->
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 grid grid-cols-3 gap-2 text-center shrink-0">
+                <div class="bg-white p-2 rounded-xl border border-slate-200">
+                    <div class="text-[10px] text-slate-500 font-semibold">Total Poin</div>
+                    <div class="text-sm sm:text-base font-extrabold text-slate-800" id="detail-raw-score">0/0</div>
+                </div>
+                <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                    <div class="text-[10px] text-emerald-700 font-semibold">Nilai Akhir</div>
+                    <div class="text-sm sm:text-base font-extrabold text-emerald-800" id="detail-final-grade">0.0</div>
+                </div>
+                <div class="bg-white p-2 rounded-xl border border-slate-200 flex flex-col items-center justify-center">
+                    <div class="text-[10px] text-slate-500 font-semibold mb-0.5">Status</div>
+                    <span id="detail-status-badge" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white">TUNTAS</span>
+                </div>
+            </div>
+
+            <!-- Scrollable Body: Quick Grid Overview + Itemized 1-20 Table -->
+            <div class="p-4 overflow-y-auto space-y-4 flex-1">
+                <!-- Quick Visual Number Map (1-20) -->
+                <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-700">Peta Penguasaan Nomor 1–20:</span>
+                        <div class="flex items-center gap-2 text-[10px] font-semibold text-slate-600">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block"></span> Sempurna</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400 inline-block"></span> Sebagian</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-xs bg-red-500 inline-block"></span> 0 Poin</span>
+                        </div>
+                    </div>
+                    <div id="detail-quick-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Detailed Table Per Question -->
+                <div class="border border-slate-200 rounded-2xl overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-[11px] font-extrabold text-slate-600 border-b border-slate-200">
+                                <th class="py-2.5 px-3 w-12 text-center">No</th>
+                                <th class="py-2.5 px-3">Jawaban Siswa</th>
+                                <th class="py-2.5 px-3">Kunci</th>
+                                <th class="py-2.5 px-3 text-right">Skor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detail-items-tbody" class="divide-y divide-slate-100 text-xs">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-3 bg-slate-50 border-t border-slate-200 shrink-0">
+                <button onclick="closeStudentDetailModal()" class="w-full bg-slate-800 active:bg-slate-900 text-white text-xs font-extrabold py-3 rounded-xl transition">
+                    Tutup Rincian Skor
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden Native Camera Input (Fallback with full hardware flash & autofocus) -->
+    <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-16 inset-x-4 max-w-md mx-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Mobile Container -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+
+        <!-- ==================== TAB 1: SCAN HP & VERIFIKASI ==================== -->
+        <section id="view-scanner" class="space-y-4">
+            
+            <!-- Warning Banner if Answer Key is Not Configured Yet -->
+            <div id="unconfigured-key-banner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div class="text-xs text-amber-900">
+                        <strong class="block font-extrabold">Kunci Jawaban Belum Diatur</strong>
+                        Silakan isi Nama Mapel (misal: <em>SKI 6</em>) dan Kunci Jawaban terlebih dahulu.
+                    </div>
+                </div>
+                <button onclick="switchTab('kunci')" class="shrink-0 bg-amber-600 active:bg-amber-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl">
+                    Atur Kunci
+                </button>
+            </div>
+
+            <!-- Primary Action Buttons (Thumb-Friendly 48px+ height) -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <button onclick="openFullScreenCamera()" class="col-span-2 sm:col-span-1 bg-emerald-700 active:bg-emerald-800 text-white font-bold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                    <span>Kamera Pemindai</span>
+                </button>
+                <label class="cursor-pointer bg-white active:bg-slate-100 text-slate-800 border border-slate-300 font-bold py-3.5 px-4 rounded-2xl shadow-xs transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
+                    <i data-lucide="image-plus" class="w-5 h-5 text-emerald-600"></i>
+                    <span>Galeri / Foto</span>
+                    <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                </label>
+                <button onclick="loadSampleDemo()" class="bg-amber-50 active:bg-amber-100 text-amber-900 border border-amber-300 font-bold py-3.5 px-4 rounded-2xl transition flex items-center justify-center gap-2 text-sm min-h-[48px]">
+                    <i data-lucide="sparkles" class="w-5 h-5 text-amber-600"></i>
+                    <span>Contoh Demo</span>
+                </button>
+            </div>
+
+            <!-- Interactive Canvas Calibration Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div id="empty-canvas-placeholder" class="p-6 text-center">
+                    <div class="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-emerald-200">
+                        <i data-lucide="scan" class="w-7 h-7"></i>
+                    </div>
+                    <h2 class="font-bold text-slate-800 text-base mb-1">Siap Memindai Lembar Jawaban</h2>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto leading-relaxed">
+                        Tekan <strong>Kamera Pemindai</strong> (mendukung mode Potret & Landscape + Lampu Flash), atau pilih <strong>Galeri / Foto</strong>.
+                    </p>
+                </div>
+
+                <!-- Active Canvas Workspace -->
+                <div id="canvas-workspace" class="hidden">
+                    <!-- Instruction & Zoom Controls Toolbar -->
+                    <div class="bg-blue-50 border-b border-blue-100 px-3 py-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs text-blue-900">
+                            <div class="flex items-start gap-1.5">
+                                <i data-lucide="crosshair" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                                <span>Paskan <strong>garis kiri</strong> di tepi kolom nomor & <strong>garis kanan</strong> di tepi kolom <strong>E</strong>.</span>
+                            </div>
+                            <button onclick="scrollToVerification()" class="shrink-0 bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg flex items-center gap-1">
+                                <span>Hasil</span>
+                                <i data-lucide="arrow-down" class="w-3 h-3"></i>
+                            </button>
+                        </div>
+
+                        <!-- Zoom In / Zoom Out Bar (0.5x to 3.0x) -->
+                        <div class="flex items-center justify-between bg-white/90 px-2.5 py-1.5 rounded-xl border border-blue-200/80">
+                            <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-emerald-600"></i> Ukuran Foto:
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="adjustCanvasZoom(-0.2)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perkecil">
+                                    <i data-lucide="minus" class="w-4 h-4"></i>
+                                </button>
+                                <span id="zoom-level-label" class="text-xs font-extrabold text-emerald-800 w-12 text-center">100%</span>
+                                <button type="button" onclick="adjustCanvasZoom(0.25)" class="w-8 h-8 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-800 font-extrabold flex items-center justify-center border border-slate-300" title="Perbesar">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="resetCanvasZoom()" class="px-2.5 h-8 rounded-lg bg-emerald-50 active:bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200">
+                                    Pas Layar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Scrollable & Zoomable Canvas Viewport (No flex justify-center so left edge is ALWAYS reachable) -->
+                    <div id="canvas-scroll-viewport" class="canvas-scroll-viewport relative w-full max-h-[60vh] bg-slate-900">
+                        <canvas id="omr-canvas" class="block mx-auto"></canvas>
+                    </div>
+
+                    <!-- Sensitivity Slider & Scan Trigger -->
+                    <div class="p-3.5 bg-slate-50 border-t border-slate-200 space-y-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold text-slate-700 shrink-0">Sensitivitas (X):</span>
+                            <input type="range" id="sensitivity-slider" min="5" max="45" value="18" class="w-full h-2 bg-slate-200 rounded-lg accent-emerald-600 cursor-pointer" oninput="updateSensitivityLabel(this.value)">
+                            <span id="sensitivity-val" class="text-xs font-extrabold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg shrink-0">18%</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="resetHandles()" class="col-span-1 bg-white active:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold py-3 rounded-xl min-h-[44px]">
+                                Reset Sudut
+                            </button>
+                            <button onclick="runOMRDetection(true)" class="col-span-2 bg-emerald-600 active:bg-emerald-700 text-white text-sm font-extrabold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 min-h-[44px]">
+                                <i data-lucide="scan-line" class="w-4 h-4"></i>
+                                Pindai Silangan (X)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sticky Live Score Summary Strip -->
+            <div id="live-score-strip" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 grid grid-cols-3 gap-2 text-center sticky top-[56px] z-20">
+                <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80">
+                    <div class="text-[11px] text-slate-500 font-semibold">Poin Benar</div>
+                    <div class="text-lg font-extrabold text-slate-800"><span id="live-raw-score">0</span><span class="text-xs font-medium text-slate-400">/<span id="live-max-score">0</span></span></div>
+                </div>
+                <div class="bg-emerald-50 p-2 rounded-xl border border-emerald-200">
+                    <div class="text-[11px] text-emerald-700 font-semibold">Nilai Akhir</div>
+                    <div class="text-lg font-extrabold text-emerald-800" id="live-final-grade">0.0</div>
+                </div>
+                <div class="bg-slate-50 p-2 rounded-xl border border-slate-200/80 flex flex-col justify-center items-center">
+                    <div class="text-[11px] text-slate-500 font-semibold mb-0.5">Status</div>
+                    <span id="live-status-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">Kosong</span>
+                </div>
+            </div>
+
+            <!-- Thumb-Friendly Verification Cards (20 Questions) -->
+            <div id="verification-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden scroll-mt-32">
+                <div class="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 class="font-bold text-slate-800 text-sm">Verifikasi Hasil (Tap 1x untuk Ubah)</h2>
+                            <span id="verification-mode-pill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Mode: Penalti (+1/-1)</span>
+                        </div>
+                        <div id="verification-legend" class="flex flex-wrap items-center gap-2.5 mt-1 text-[11px] text-slate-600">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (-1)</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
+                        </div>
+                    </div>
+                    <button onclick="clearDetectedAnswers()" class="text-xs font-bold text-red-600 bg-red-50 px-3 py-2 rounded-xl min-h-[36px] shrink-0">
+                        Reset
+                    </button>
+                </div>
+
+                <div class="divide-y divide-slate-100" id="verification-list">
+                    <!-- Generated by JS -->
+                </div>
+
+                <!-- Save Student Score Card -->
+                <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap Siswa *</label>
+                        <input type="text" id="student-name" placeholder="Ketik nama siswa..." class="w-full px-3.5 py-3 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white">
+                    </div>
+                    <button onclick="saveToGradebook()" class="w-full bg-emerald-700 active:bg-emerald-800 text-white font-extrabold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 text-sm min-h-[50px]">
+                        <i data-lucide="save" class="w-5 h-5"></i>
+                        Simpan Nilai ke Rekap
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: KUNCI JAWABAN & PENGATURAN MAPEL ==================== -->
+        <section id="view-kunci" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-4">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-800">Pengaturan Mapel & Kunci Jawaban</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Isi nama mata pelajaran (misal: <strong>SKI 6</strong>), pilih aturan hitung nilai, tandai kunci (A–E), lalu klik <strong>Simpan</strong>.</p>
+                    </div>
+                    <span id="key-saved-badge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                        Tersimpan
+                    </span>
+                </div>
+
+                <!-- Mapel & KKM Inputs -->
+                <div class="grid grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Mata Pelajaran & Kelas *</label>
+                        <input type="text" id="config-subject" placeholder="Contoh: SKI 6 / Qurdis 6 / IPAS 5" oninput="markKeyDirty()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">KKM</label>
+                        <input type="number" id="config-kkm" value="75" min="0" max="100" oninput="markKeyDirty()" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none bg-white font-semibold text-center">
+                    </div>
+                </div>
+
+                <!-- Scoring Mode Selector -->
+                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2.5">
+                    <label class="block text-xs font-bold text-slate-700">Aturan Hitung Nilai (Mode Penskoran):</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="btn-mode-penalty" onclick="selectScoringMode('penalty')"
+                            class="text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-emerald-900">Pakai Penalti (+1 / -1)</span>
+                                <span id="check-mode-penalty" class="w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">
+                                Benar <strong>+1</strong>, salah dikurangi <strong>-1</strong> (minimal 0 per nomor). Menyilang semua 5 opsi = 0 poin.
+                            </p>
+                        </button>
+
+                        <button type="button" id="btn-mode-fixed" onclick="selectScoringMode('fixed')"
+                            class="text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-slate-800">Tanpa Minus (+1 per Benar)</span>
+                                <span id="check-mode-fixed" class="hidden w-4 h-4 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 mt-1 leading-snug">
+                                Murni menghitung pilihan yang cocok kunci (<strong>+1</strong> per benar). <strong>Tidak ada pengurangan poin</strong> dan <strong>tidak digugurkan</strong>.
+                            </p>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Top Save & Reset Action Buttons -->
+                <div class="flex gap-2.5">
+                    <button onclick="saveKeyConfiguration()" class="flex-1 bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3 px-4 rounded-xl shadow-xs transition flex items-center justify-center gap-2 min-h-[46px]">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        Simpan Kunci Jawaban
+                    </button>
+                    <button onclick="resetAllKeys()" class="bg-slate-100 active:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold px-3.5 py-3 rounded-xl transition flex items-center justify-center gap-1.5 min-h-[46px]">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        Kosongkan
+                    </button>
+                </div>
+
+                <!-- 20 Key Editor List -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700">Kunci Jawaban Nomor 1–20 (Tap huruf A–E):</span>
+                        <span class="text-[11px] font-bold text-emerald-700" id="key-total-points-label">Total Bobot: 0 poin</span>
+                    </div>
+                    <div class="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden" id="key-editor-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Bottom Save Button -->
+                <button onclick="saveKeyConfiguration()" class="w-full bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 min-h-[50px]">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    Simpan & Gunakan Kunci Ini
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: REKAP NILAI & EKSPOR EXCEL ==================== -->
+        <section id="view-rekap" class="hidden space-y-4">
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] text-slate-500 font-semibold">Total Siswa</div>
+                    <div class="text-2xl font-extrabold text-slate-800 mt-0.5" id="stat-total">0</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] text-slate-500 font-semibold">Rata-Rata Kelas</div>
+                    <div class="text-2xl font-extrabold text-emerald-700 mt-0.5" id="stat-avg">0.0</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] text-slate-500 font-semibold">Tuntas (≥ KKM)</div>
+                    <div class="text-2xl font-extrabold text-emerald-600 mt-0.5" id="stat-pass">0</div>
+                </div>
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="text-[11px] text-slate-500 font-semibold">Remedial</div>
+                    <div class="text-2xl font-extrabold text-red-600 mt-0.5" id="stat-fail">0</div>
+                </div>
+            </div>
+
+            <div class="flex gap-2.5">
+                <button onclick="exportToCSV()" class="flex-1 bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 min-h-[48px]">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                    Ekspor Excel (.CSV)
+                </button>
+                <button onclick="clearGradebook()" class="bg-red-50 active:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-4 py-3.5 rounded-2xl transition flex items-center justify-center gap-1.5 min-h-[48px]">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    Hapus
+                </button>
+            </div>
+
+            <div class="space-y-2.5" id="gradebook-cards-container">
+                <!-- Populated by JS -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: PANDUAN & ATURAN SKOR ==================== -->
+        <section id="view-panduan" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-emerald-600"></i>
+                    Cara Cepat Koreksi di HP (3 Langkah)
+                </h2>
+                <ol class="space-y-3 text-xs sm:text-sm text-slate-700">
+                    <li class="flex gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
+                        <div><strong>Atur Mapel & Kunci:</strong> Buka tab <strong>Kunci</strong> di bawah, ketik nama mata pelajaran (misal: <em>SKI 6</em>), pilih aturan hitung nilai, tandai huruf kunci jawaban (A–E), lalu tekan <strong>Simpan Kunci Jawaban</strong>.</div>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
+                        <div><strong>Foto & Kalibrasi Sudut:</strong> Buka tab <strong>Scan HP</strong>, tekan <em>Kamera Pemindai</em>. Gunakan tombol <strong>- / +</strong> untuk mengecilkan atau memperbesar foto, geser foto ke kiri/kanan, lalu paskan 4 titik hijau ke sudut luar Tabel 1–10 dan 4 titik biru ke sudut luar Tabel 11–20.</div>
+                    </li>
+                    <li class="flex gap-3">
+                        <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
+                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>. Tap tombol <strong>Detail Skor</strong> pada tab <strong>Rekap</strong> untuk melihat rincian per nomor soal.</div>
+                    </li>
+                </ol>
+            </div>
+
+            <div class="bg-emerald-900 text-white rounded-2xl p-5 shadow-sm space-y-3">
+                <h3 class="text-sm font-extrabold flex items-center gap-2 text-emerald-300">
+                    <i data-lucide="calculator" class="w-4 h-4"></i>
+                    Pilihan Rumus Penskoran
+                </h3>
+                <div class="text-xs text-emerald-100 space-y-2 leading-relaxed">
+                    <div>
+                        <strong class="text-white block">1. Pakai Penalti (+1 / -1):</strong>
+                        <p>• Cocok untuk soal yang tidak menyebutkan berapa jumlah jawaban benarnya.</p>
+                        <p>• Benar mendapat <strong>+1</strong>, salah dikurangi <strong>-1</strong> (skor tiap nomor minimal <strong>0</strong>). Menyilang semua 5 opsi = <strong>Gugur (0 poin)</strong>.</p>
+                    </div>
+                    <div class="pt-1 border-t border-emerald-800">
+                        <strong class="text-white block">2. Tanpa Minus (+1 per Benar):</strong>
+                        <p>• Setiap pilihan siswa yang cocok dengan kunci mendapat <strong>+1 poin</strong>.</p>
+                        <p>• Pilihan yang salah bernilai <strong>0 poin</strong> (tidak mengurangi poin benar dan tidak ada pengguguran).</p>
+                    </div>
+                    <p class="pt-1 text-emerald-200 font-semibold">• Nilai Akhir = (Total Poin Siswa ÷ Skor Maksimal) × 100.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Fixed Mobile Bottom Navigation Tab Bar -->
+    <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] z-30 safe-bottom">
+        <div class="max-w-4xl mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('scanner')" id="nav-scanner" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-emerald-700 font-extrabold transition">
+                <i data-lucide="scan-line" class="w-5 h-5"></i>
+                <span class="text-[11px]">Scan HP</span>
+            </button>
+            <button onclick="switchTab('kunci')" id="nav-kunci" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+                <i data-lucide="key-round" class="w-5 h-5"></i>
+                <span class="text-[11px]">Kunci</span>
+            </button>
+            <button onclick="switchTab('rekap')" id="nav-rekap" class="bottom-nav-btn relative flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+                <div class="relative">
+                    <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+                    <span id="nav-rekap-badge" class="absolute -top-1.5 -right-2.5 bg-emerald-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+                </div>
+                <span class="text-[11px]">Rekap</span>
+            </button>
+            <button onclick="switchTab('panduan')" id="nav-panduan" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 font-semibold transition">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span class="text-[11px]">Panduan</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hidden Processing Canvas for Pixel Analysis -->
+    <canvas id="proc-canvas" class="hidden"></canvas>
+
+    <script>
+        // ==================== DATA & PERSISTENT STATE MANAGEMENT ====================
+        const OPTIONS = ['A', 'B', 'C', 'D', 'E'];
+        const STORAGE_KEY_CONFIG = 'mis_ta_pgk_config_v1';
+        const STORAGE_KEY_GRADEBOOK = 'mis_ta_gradebook_v2';
+
+        function loadSavedConfig() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed.answerKeys) && parsed.answerKeys.length === 20) {
+                        return {
+                            subject: parsed.subject || '',
+                            kkm: typeof parsed.kkm === 'number' ? parsed.kkm : 75,
+                            scoringMode: parsed.scoringMode === 'fixed' ? 'fixed' : 'penalty',
+                            answerKeys: parsed.answerKeys,
+                            isConfigured: true
+                        };
+                    }
+                }
+            } catch (e) {}
+            return {
+                subject: '',
+                kkm: 75,
+                scoringMode: 'penalty',
+                answerKeys: Array.from({ length: 20 }, () => []),
+                isConfigured: false
+            };
+        }
+
+        const initialConfig = loadSavedConfig();
+
+        let state = {
+            subject: initialConfig.subject,
+            kkm: initialConfig.kkm,
+            scoringMode: initialConfig.scoringMode, // 'penalty' (+1/-1) or 'fixed' (Tanpa Minus, +1 per Benar)
+            answerKeys: initialConfig.answerKeys,
+            isConfigured: initialConfig.isConfigured,
+            detectedAnswers: Array.from({ length: 20 }, () => []),
+            gradebook: JSON.parse(localStorage.getItem(STORAGE_KEY_GRADEBOOK) || '[]'),
+            sensitivity: 18
+        };
+
+        // Canvas, Zoom & Perspective Handles State
+        let loadedImage = null;
+        let canvas = document.getElementById('omr-canvas');
+        let ctx = canvas.getContext('2d');
+        let loupeCanvas = document.getElementById('loupe-canvas');
+        let loupeCtx = loupeCanvas.getContext('2d');
+        let activeHandle = null;
+        let canvasZoom = 1.0;
+        let fitDisplayWidth = 340;
+        let fitDisplayHeight = 220;
+
+        let grids = [
+            // Left Table (No 1-10)
+            [
+                { x: 0.055, y: 0.14 },
+                { x: 0.465, y: 0.14 },
+                { x: 0.465, y: 0.92 },
+                { x: 0.055, y: 0.92 }
+            ],
+            // Right Table (No 11-20)
+            [
+                { x: 0.535, y: 0.14 },
+                { x: 0.945, y: 0.14 },
+                { x: 0.945, y: 0.92 },
+                { x: 0.535, y: 0.92 }
+            ]
+        ];
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            syncConfigUI();
+            renderKeyEditor();
+            renderVerificationList();
+            renderGradebook();
+            updateLiveScoreDisplay();
+            setupCanvasEvents();
+        });
+
+        function syncConfigUI() {
+            document.getElementById('config-subject').value = state.subject;
+            document.getElementById('config-kkm').value = state.kkm;
+            document.getElementById('header-preset-name').textContent = state.subject ? state.subject : 'Belum Diatur';
+
+            // Update Scoring Mode UI in Tab Kunci & Verification Header
+            const isFixed = state.scoringMode === 'fixed';
+            const btnPenalty = document.getElementById('btn-mode-penalty');
+            const btnFixed = document.getElementById('btn-mode-fixed');
+            const checkPenalty = document.getElementById('check-mode-penalty');
+            const checkFixed = document.getElementById('check-mode-fixed');
+
+            if (isFixed) {
+                btnFixed.className = 'text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition';
+                btnPenalty.className = 'text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition';
+                checkFixed.classList.remove('hidden');
+                checkPenalty.classList.add('hidden');
+            } else {
+                btnPenalty.className = 'text-left p-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 transition';
+                btnFixed.className = 'text-left p-3 rounded-xl border-2 border-slate-200 bg-white transition';
+                checkPenalty.classList.remove('hidden');
+                checkFixed.classList.add('hidden');
+            }
+
+            const modePill = document.getElementById('verification-mode-pill');
+            const legend = document.getElementById('verification-legend');
+            if (isFixed) {
+                modePill.textContent = 'Mode: Tanpa Minus (+1 per Benar)';
+                legend.innerHTML = `
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (0)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
+                `;
+            } else {
+                modePill.textContent = 'Mode: Penalti (+1/-1)';
+                legend.innerHTML = `
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-600 inline-block"></span> Benar (+1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-red-500 inline-block"></span> Salah (-1)</span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded border-2 border-emerald-500 inline-block"></span> Kunci</span>
+                `;
+            }
+
+            const banner = document.getElementById('unconfigured-key-banner');
+            const hasAnyKey = state.answerKeys.some(k => k.length > 0);
+            if (!state.subject || !hasAnyKey) {
+                banner.classList.remove('hidden');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function selectScoringMode(mode) {
+            state.scoringMode = mode === 'fixed' ? 'fixed' : 'penalty';
+            markKeyDirty();
+            syncConfigUI();
+            renderVerificationList();
+            updateLiveScoreDisplay();
+        }
+
+        function scrollToVerification() {
+            const target = document.getElementById('live-score-strip');
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'success' ? 'bg-slate-900 text-white border border-emerald-500/40' : 'bg-red-700 text-white';
+            toast.className = `${bg} px-4 py-3 rounded-2xl shadow-xl text-xs font-bold flex items-center gap-2.5 transition-all transform -translate-y-2 opacity-0`;
+            toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 text-emerald-400 shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function switchTab(tabName) {
+            ['scanner', 'kunci', 'rekap', 'panduan'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`nav-${t}`);
+                btn.classList.remove('text-emerald-700', 'font-extrabold');
+                btn.classList.add('text-slate-500', 'font-semibold');
+            });
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`nav-${tabName}`);
+            activeBtn.classList.add('text-emerald-700', 'font-extrabold');
+            activeBtn.classList.remove('text-slate-500', 'font-semibold');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ==================== DUAL SCORING ENGINE ====================
+        function getMaxPossibleScore() {
+            return state.answerKeys.reduce((sum, keyArr) => sum + keyArr.length, 0);
+        }
+
+        function isQuestionDisqualified(studentArr, keyArr, mode = state.scoringMode) {
+            if (!studentArr || studentArr.length === 0 || !keyArr || keyArr.length === 0) return false;
+            if (mode === 'fixed') {
+                // Tanpa Minus mode: NEVER disqualified regardless of how many options are crossed
+                return false;
+            }
+            // Penalty mode: crossing all 5 options -> 0 pts
+            return studentArr.length >= 5;
+        }
+
+        function calculateQuestionScore(studentArr, keyArr, mode = state.scoringMode) {
+            if (!studentArr || studentArr.length === 0) return 0;
+            if (!keyArr || keyArr.length === 0) return 0;
+            if (isQuestionDisqualified(studentArr, keyArr, mode)) return 0;
+
+            let correctCount = 0;
+            let wrongCount = 0;
+            studentArr.forEach(opt => {
+                if (keyArr.includes(opt)) correctCount++;
+                else wrongCount++;
+            });
+
+            if (mode === 'fixed') {
+                // Tanpa Minus mode: +1 per correct option, 0 penalty, no disqualification
+                return correctCount;
+            }
+            // Penalty mode: +1 per correct, -1 per wrong, floor at 0
+            return Math.max(0, correctCount - wrongCount);
+        }
+
+        function calculateTotalResult(answersMatrix) {
+            let rawScore = 0;
+            const maxScore = getMaxPossibleScore();
+            for (let i = 0; i < 20; i++) {
+                rawScore += calculateQuestionScore(answersMatrix[i], state.answerKeys[i]);
+            }
+            const finalGrade = maxScore > 0 ? (rawScore / maxScore) * 100 : 0;
+            const passed = maxScore > 0 && finalGrade >= state.kkm;
+            return { rawScore, maxScore, finalGrade, passed };
+        }
+
+        // ==================== FULL-SCREEN CAMERA, TORCH & AUTO-CROP ====================
+        let videoStream = null;
+        let isTorchOn = false;
+
+        async function openFullScreenCamera() {
+            const modal = document.getElementById('camera-fullscreen-modal');
+            isTorchOn = false;
+            updateTorchUI();
+            try {
+                videoStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: 'environment' },
+                        width: { ideal: 1920 },
+                        height: { ideal: 1080 },
+                        advanced: [{ torch: false }]
+                    }
+                });
+                const video = document.getElementById('camera-video');
+                video.srcObject = videoStream;
+                modal.classList.remove('hidden');
+            } catch (err) {
+                showToast('Membuka kamera bawaan HP...', 'success');
+                document.getElementById('native-camera-input').click();
+            }
+        }
+
+        async function toggleCameraTorch() {
+            if (!videoStream) return;
+            const video = document.getElementById('camera-video');
+            let track = videoStream.getVideoTracks()[0];
+            if (!track) return;
+
+            const nextState = !isTorchOn;
+
+            try {
+                await track.applyConstraints({
+                    advanced: [{ torch: nextState }]
+                });
+                isTorchOn = nextState;
+                updateTorchUI();
+                return;
+            } catch (e1) {
+                try {
+                    const devices = await navigator.mediaDevices.enumerateDevices();
+                    const videoInputs = devices.filter(d => d.kind === 'videoinput');
+                    for (const dev of videoInputs) {
+                        if (dev.deviceId === track.getSettings().deviceId) continue;
+                        const testStream = await navigator.mediaDevices.getUserMedia({
+                            video: {
+                                deviceId: { exact: dev.deviceId },
+                                width: { ideal: 1920 },
+                                height: { ideal: 1080 }
+                            }
+                        });
+                        const testTrack = testStream.getVideoTracks()[0];
+                        try {
+                            await testTrack.applyConstraints({ advanced: [{ torch: nextState }] });
+                            videoStream.getTracks().forEach(t => t.stop());
+                            videoStream = testStream;
+                            video.srcObject = videoStream;
+                            isTorchOn = nextState;
+                            updateTorchUI();
+                            return;
+                        } catch (innerErr) {
+                            testStream.getTracks().forEach(t => t.stop());
+                        }
+                    }
+                } catch (e2) {}
+
+                isTorchOn = false;
+                updateTorchUI();
+                showToast('Browser memblokir flash web. Tekan tombol "Kamera HP" di kanan bawah untuk memakai flash kamera bawaan.', 'error');
+            }
+        }
+
+        function updateTorchUI() {
+            const wrap = document.getElementById('torch-icon-wrap');
+            const label = document.getElementById('torch-label');
+            if (!wrap || !label) return;
+            if (isTorchOn) {
+                wrap.className = 'w-11 h-11 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center shadow-lg transition';
+                label.textContent = 'Flash On';
+                label.className = 'text-[10px] font-extrabold text-amber-300';
+            } else {
+                wrap.className = 'w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center transition';
+                label.textContent = 'Flash Off';
+                label.className = 'text-[10px] font-semibold text-white/80';
+            }
+        }
+
+        function stopCamera() {
+            if (videoStream) {
+                const track = videoStream.getVideoTracks()[0];
+                if (track && isTorchOn) {
+                    try { track.applyConstraints({ advanced: [{ torch: false }] }); } catch (e) {}
+                }
+                videoStream.getTracks().forEach(t => t.stop());
+                videoStream = null;
+            }
+            isTorchOn = false;
+            document.getElementById('camera-fullscreen-modal').classList.add('hidden');
+        }
+
+        function capturePhoto() {
+            const video = document.getElementById('camera-video');
+            const guide = document.getElementById('camera-crop-guide');
+            if (!video.videoWidth || !video.videoHeight) return;
+
+            const vRect = video.getBoundingClientRect();
+            const gRect = guide.getBoundingClientRect();
+
+            const videoAspect = video.videoWidth / video.videoHeight;
+            const elemAspect = vRect.width / vRect.height;
+
+            let renderW, renderH, offsetX, offsetY;
+            if (videoAspect > elemAspect) {
+                renderH = vRect.height;
+                renderW = renderH * videoAspect;
+                offsetX = (vRect.width - renderW) / 2;
+                offsetY = 0;
+            } else {
+                renderW = vRect.width;
+                renderH = renderW / videoAspect;
+                offsetX = 0;
+                offsetY = (vRect.height - renderH) / 2;
+            }
+
+            const scaleX = video.videoWidth / renderW;
+            const scaleY = video.videoHeight / renderH;
+
+            let cropX = Math.max(0, Math.round(((gRect.left - vRect.left) - offsetX) * scaleX));
+            let cropY = Math.max(0, Math.round(((gRect.top - vRect.top) - offsetY) * scaleY));
+            let cropW = Math.min(video.videoWidth - cropX, Math.round(gRect.width * scaleX));
+            let cropH = Math.min(video.videoHeight - cropY, Math.round(gRect.height * scaleY));
+
+            if (cropW < 100 || cropH < 100) {
+                cropX = 0; cropY = 0;
+                cropW = video.videoWidth;
+                cropH = video.videoHeight;
+            }
+
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = cropW;
+            tempCanvas.height = cropH;
+            tempCanvas.getContext('2d').drawImage(video, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+            const img = new Image();
+            img.onload = function() {
+                loadedImage = img;
+                stopCamera();
+                resetHandles();
+                initCanvasWithImage();
+                showToast('Foto LJK siap! Paskan 8 titik sudut lalu tekan Pindai.');
+            };
+            img.src = tempCanvas.toDataURL('image/jpeg', 0.95);
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    loadedImage = img;
+                    initCanvasWithImage();
+                    showToast('Foto LJK berhasil dimuat!');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function loadSampleDemo() {
+            const hasAnyKey = state.answerKeys.some(k => k.length > 0);
+            if (!hasAnyKey) {
+                state.answerKeys = [
+                    ['A','C','E'], ['A','C'], ['B','C','D'], ['A','E'], ['B','D'],
+                    ['A','B','E'], ['A','C'], ['B','C','D'], ['B','C'], ['A','B'],
+                    ['A','B','C'], ['C','D','E'], ['A','B'], ['A','D','E'], ['B','C','D','E'],
+                    ['B','D','E'], ['B','E'], ['A','C'], ['D','E'], ['A','D','E']
+                ];
+                if (!state.subject) state.subject = 'SKI 6 (Demo)';
+                syncConfigUI();
+                renderKeyEditor();
+            }
+
+            const demoCanvas = document.createElement('canvas');
+            demoCanvas.width = 1000;
+            demoCanvas.height = 625;
+            const dctx = demoCanvas.getContext('2d');
+
+            dctx.fillStyle = '#ffffff';
+            dctx.fillRect(0, 0, 1000, 625);
+
+            dctx.fillStyle = '#0f172a';
+            dctx.textAlign = 'left';
+            dctx.font = 'bold 18px Inter, sans-serif';
+            dctx.fillText('I. Pilihan Ganda Kompleks (Contoh Simulasi)', 55, 52);
+
+            const sampleCrosses = [
+                ['A','C','E'], ['A','C'], ['B','C'], ['A','E'], ['B','D'],
+                ['A','B','E'], ['A','C'], ['B','C','D'], ['B','C'], ['A','B'],
+                ['A','B','C'], ['C','D','E'], ['A','B'], ['A','D','E'], ['B','C','D'],
+                ['B','D','E'], ['B','E'], ['A','C'], ['D','E'], ['A','D','E']
+            ];
+
+            function drawTableBlock(startX, startY, width, height, startNum) {
+                const rows = 10;
+                const cols = 6;
+                const rowH = height / rows;
+                const colW = width / cols;
+
+                dctx.strokeStyle = '#94a3b8';
+                dctx.lineWidth = 1.5;
+                dctx.textAlign = 'center';
+                dctx.textBaseline = 'middle';
+
+                for (let r = 0; r < rows; r++) {
+                    const qIdx = (startNum - 1) + r;
+                    for (let c = 0; c < cols; c++) {
+                        const cx = startX + c * colW;
+                        const cy = startY + r * rowH;
+                        dctx.strokeRect(cx, cy, colW, rowH);
+
+                        if (c === 0) {
+                            dctx.fillStyle = '#0f172a';
+                            dctx.font = 'bold 15px Inter, sans-serif';
+                            dctx.fillText(`${qIdx + 1}.`, cx + colW / 2, cy + rowH / 2);
+                        } else {
+                            const letter = OPTIONS[c - 1];
+                            dctx.fillStyle = '#334155';
+                            dctx.font = '15px Inter, sans-serif';
+                            dctx.fillText(letter, cx + colW / 2, cy + rowH / 2);
+
+                            if (sampleCrosses[qIdx].includes(letter)) {
+                                dctx.save();
+                                dctx.strokeStyle = '#1e293b';
+                                dctx.lineWidth = 2.8;
+                                dctx.lineCap = 'round';
+                                const padX = colW * 0.22;
+                                const padY = rowH * 0.20;
+                                dctx.beginPath();
+                                dctx.moveTo(cx + padX, cy + padY);
+                                dctx.lineTo(cx + colW - padX, cy + rowH - padY);
+                                dctx.moveTo(cx + colW - padX, cy + padY);
+                                dctx.lineTo(cx + padX, cy + rowH - padY);
+                                dctx.stroke();
+                                dctx.restore();
+                            }
+                        }
+                    }
+                }
+            }
+
+            drawTableBlock(55, 88, 410, 487, 1);
+            drawTableBlock(535, 88, 410, 487, 11);
+
+            const img = new Image();
+            img.onload = function() {
+                loadedImage = img;
+                resetHandles();
+                initCanvasWithImage();
+                document.getElementById('student-name').value = 'Ahmad Fauzan (Demo)';
+                runOMRDetection(false);
+            };
+            img.src = demoCanvas.toDataURL('image/png');
+        }
+
+        function resetHandles() {
+            grids = [
+                [
+                    { x: 0.055, y: 0.14 },
+                    { x: 0.465, y: 0.14 },
+                    { x: 0.465, y: 0.92 },
+                    { x: 0.055, y: 0.92 }
+                ],
+                [
+                    { x: 0.535, y: 0.14 },
+                    { x: 0.945, y: 0.14 },
+                    { x: 0.945, y: 0.92 },
+                    { x: 0.535, y: 0.92 }
+                ]
+            ];
+            if (loadedImage) drawOverlay();
+        }
+
+        // ==================== CANVAS ZOOM & FULL-WIDTH FIT SCALING ====================
+        function initCanvasWithImage() {
+            document.getElementById('empty-canvas-placeholder').classList.add('hidden');
+            document.getElementById('canvas-workspace').classList.remove('hidden');
+
+            const maxW = 1100;
+            const scale = loadedImage.width > maxW ? maxW / loadedImage.width : 1;
+            canvas.width = Math.round(loadedImage.width * scale);
+            canvas.height = Math.round(loadedImage.height * scale);
+
+            requestAnimationFrame(() => {
+                const viewport = document.getElementById('canvas-scroll-viewport');
+                const availW = Math.max(280, viewport.clientWidth || (window.innerWidth - 32));
+                const aspect = canvas.height / canvas.width;
+
+                fitDisplayWidth = availW;
+                fitDisplayHeight = Math.round(availW * aspect);
+                canvasZoom = 1.0;
+                applyCanvasZoomSize();
+                viewport.scrollTop = 0;
+                viewport.scrollLeft = 0;
+                drawOverlay();
+            });
+        }
+
+        function adjustCanvasZoom(delta) {
+            if (!loadedImage) return;
+            canvasZoom = Math.max(0.5, Math.min(3.0, Number((canvasZoom + delta).toFixed(2))));
+            applyCanvasZoomSize();
+            drawOverlay();
+        }
+
+        function resetCanvasZoom() {
+            if (!loadedImage) return;
+            const viewport = document.getElementById('canvas-scroll-viewport');
+            const availW = Math.max(280, viewport.clientWidth || (window.innerWidth - 32));
+            const aspect = canvas.height / canvas.width;
+            fitDisplayWidth = availW;
+            fitDisplayHeight = Math.round(availW * aspect);
+            canvasZoom = 1.0;
+            applyCanvasZoomSize();
+            viewport.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+            drawOverlay();
+        }
+
+        function applyCanvasZoomSize() {
+            const w = Math.round(fitDisplayWidth * canvasZoom);
+            const h = Math.round(fitDisplayHeight * canvasZoom);
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            document.getElementById('zoom-level-label').textContent = `${Math.round(canvasZoom * 100)}%`;
+        }
+
+        function lerpQuad(quad, u, v) {
+            const topX = quad[0].x + (quad[1].x - quad[0].x) * u;
+            const topY = quad[0].y + (quad[1].y - quad[0].y) * u;
+            const botX = quad[3].x + (quad[2].x - quad[3].x) * u;
+            const botY = quad[3].y + (quad[2].y - quad[3].y) * u;
+            return {
+                x: topX + (botX - topX) * v,
+                y: topY + (botY - topY) * v
+            };
+        }
+
+        function drawOverlay() {
+            if (!loadedImage) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(loadedImage, 0, 0, canvas.width, canvas.height);
+
+            const invZoom = 1 / Math.max(0.75, canvasZoom * 0.8);
+
+            const gridColors = [
+                { stroke: '#10b981', fill: 'rgba(16, 185, 129, 0.08)' },
+                { stroke: '#3b82f6', fill: 'rgba(59, 130, 246, 0.08)' }
+            ];
+
+            grids.forEach((quad, gIdx) => {
+                const style = gridColors[gIdx];
+                const pts = quad.map(p => ({ x: p.x * canvas.width, y: p.y * canvas.height }));
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(pts[0].x, pts[0].y);
+                ctx.lineTo(pts[1].x, pts[1].y);
+                ctx.lineTo(pts[2].x, pts[2].y);
+                ctx.lineTo(pts[3].x, pts[3].y);
+                ctx.closePath();
+                ctx.fillStyle = style.fill;
+                ctx.fill();
+                ctx.lineWidth = Math.max(1.5, 2.8 * invZoom);
+                ctx.strokeStyle = style.stroke;
+                ctx.stroke();
+
+                // Mesh lines (6 columns: No, A, B, C, D, E)
+                ctx.lineWidth = Math.max(0.8, 1.2 * invZoom);
+                ctx.strokeStyle = style.stroke;
+                ctx.globalAlpha = 0.75;
+
+                for (let r = 1; r < 10; r++) {
+                    const v = r / 10;
+                    const p1 = lerpQuad(pts, 0, v);
+                    const p2 = lerpQuad(pts, 1, v);
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                }
+
+                for (let c = 1; c < 6; c++) {
+                    const u = c / 6;
+                    const p1 = lerpQuad(pts, u, 0);
+                    const p2 = lerpQuad(pts, u, 1);
+                    ctx.beginPath();
+                    ctx.moveTo(p1.x, p1.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                // Highlight detected 'X' cells
+                for (let r = 0; r < 10; r++) {
+                    const qIdx = gIdx * 10 + r;
+                    for (let c = 1; c < 6; c++) {
+                        const letter = OPTIONS[c - 1];
+                        if (state.detectedAnswers[qIdx].includes(letter)) {
+                            const isCorrect = state.answerKeys[qIdx].includes(letter);
+                            const cTL = lerpQuad(pts, c / 6, r / 10);
+                            const cTR = lerpQuad(pts, (c + 1) / 6, r / 10);
+                            const cBR = lerpQuad(pts, (c + 1) / 6, (r + 1) / 10);
+                            const cBL = lerpQuad(pts, c / 6, (r + 1) / 10);
+
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.moveTo(cTL.x, cTL.y);
+                            ctx.lineTo(cTR.x, cTR.y);
+                            ctx.lineTo(cBR.x, cBR.y);
+                            ctx.lineTo(cBL.x, cBL.y);
+                            ctx.closePath();
+                            ctx.fillStyle = isCorrect ? 'rgba(16, 185, 129, 0.42)' : 'rgba(239, 68, 68, 0.42)';
+                            ctx.fill();
+                            ctx.lineWidth = Math.max(1.5, 2.2 * invZoom);
+                            ctx.strokeStyle = isCorrect ? '#059669' : '#dc2626';
+                            ctx.stroke();
+                            ctx.restore();
+                        }
+                    }
+                }
+
+                // Draw Corner Handles
+                const rOuter = Math.max(12, 20 * invZoom);
+                const rInner = Math.max(8, 13 * invZoom);
+                const rDot = Math.max(2.5, 4 * invZoom);
+
+                pts.forEach((pt, hIdx) => {
+                    const isDraggingThis = activeHandle && activeHandle.grid === gIdx && activeHandle.index === hIdx;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, isDraggingThis ? rOuter * 1.3 : rOuter, 0, Math.PI * 2);
+                    ctx.fillStyle = gIdx === 0 ? 'rgba(16, 185, 129, 0.25)' : 'rgba(59, 130, 246, 0.25)';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, rInner, 0, Math.PI * 2);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.lineWidth = Math.max(2, 3.5 * invZoom);
+                    ctx.strokeStyle = style.stroke;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, rDot, 0, Math.PI * 2);
+                    ctx.fillStyle = style.stroke;
+                    ctx.fill();
+                    ctx.restore();
+                });
+            });
+        }
+
+        // ==================== MAGNIFIER LOUPE & TOUCH DRAG ====================
+        function updateMagnifierLoupe(normX, normY, gridIdx) {
+            if (!loadedImage) return;
+            const loupeDiv = document.getElementById('magnifier-loupe');
+            const loupeLabel = document.getElementById('loupe-label');
+            loupeDiv.classList.remove('hidden');
+
+            loupeLabel.textContent = gridIdx === 0 ? 'Sudut Tabel 1–10 (Hijau)' : 'Sudut Tabel 11–20 (Biru)';
+            loupeLabel.className = `mt-1.5 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow ${gridIdx === 0 ? 'bg-emerald-700' : 'bg-blue-700'}`;
+
+            const srcX = normX * canvas.width;
+            const srcY = normY * canvas.height;
+            const zoomSize = 72;
+
+            loupeCtx.clearRect(0, 0, 128, 128);
+            loupeCtx.fillStyle = '#0f172a';
+            loupeCtx.fillRect(0, 0, 128, 128);
+            loupeCtx.drawImage(
+                canvas,
+                srcX - zoomSize / 2,
+                srcY - zoomSize / 2,
+                zoomSize,
+                zoomSize,
+                0,
+                0,
+                128,
+                128
+            );
+        }
+
+        function hideMagnifierLoupe() {
+            document.getElementById('magnifier-loupe').classList.add('hidden');
+        }
+
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) / rect.width,
+                y: (clientY - rect.top) / rect.height,
+                rectWidth: rect.width,
+                rectHeight: rect.height
+            };
+        }
+
+        function setupCanvasEvents() {
+            const startDrag = (e) => {
+                if (!loadedImage) return;
+                if (e.touches && e.touches.length > 1) {
+                    activeHandle = null;
+                    hideMagnifierLoupe();
+                    return;
+                }
+
+                const pos = getCanvasCoords(e);
+                const hitRadiusPx = 30;
+                let minDistPx = hitRadiusPx;
+                activeHandle = null;
+
+                grids.forEach((quad, gIdx) => {
+                    quad.forEach((pt, hIdx) => {
+                        const dxPx = (pt.x - pos.x) * pos.rectWidth;
+                        const dyPx = (pt.y - pos.y) * pos.rectHeight;
+                        const distPx = Math.hypot(dxPx, dyPx);
+                        if (distPx < minDistPx) {
+                            minDistPx = distPx;
+                            activeHandle = { grid: gIdx, index: hIdx };
+                        }
+                    });
+                });
+
+                if (activeHandle) {
+                    if (e.cancelable) e.preventDefault();
+                    drawOverlay();
+                    const pt = grids[activeHandle.grid][activeHandle.index];
+                    updateMagnifierLoupe(pt.x, pt.y, activeHandle.grid);
+                }
+            };
+
+            const moveDrag = (e) => {
+                if (!activeHandle) return;
+                if (e.touches && e.touches.length > 1) {
+                    activeHandle = null;
+                    hideMagnifierLoupe();
+                    return;
+                }
+                if (e.cancelable) e.preventDefault();
+                const pos = getCanvasCoords(e);
+                const newPt = {
+                    x: Math.max(0.005, Math.min(0.995, pos.x)),
+                    y: Math.max(0.005, Math.min(0.995, pos.y))
+                };
+                grids[activeHandle.grid][activeHandle.index] = newPt;
+                drawOverlay();
+                updateMagnifierLoupe(newPt.x, newPt.y, activeHandle.grid);
+            };
+
+            const endDrag = () => {
+                if (activeHandle) {
+                    activeHandle = null;
+                    hideMagnifierLoupe();
+                    if (loadedImage) drawOverlay();
+                }
+            };
+
+            canvas.addEventListener('mousedown', startDrag);
+            window.addEventListener('mousemove', moveDrag);
+            window.addEventListener('mouseup', endDrag);
+
+            canvas.addEventListener('touchstart', startDrag, { passive: false });
+            window.addEventListener('touchmove', moveDrag, { passive: false });
+            window.addEventListener('touchend', endDrag);
+        }
+
+        function updateSensitivityLabel(val) {
+            state.sensitivity = parseInt(val, 10);
+            document.getElementById('sensitivity-val').textContent = `${val}%`;
+        }
+
+        // ==================== HIGH-PRECISION 'X' CROSS DETECTION ====================
+        function getInkIntensity(data, W, H, normX, normY) {
+            const px = Math.min(W - 1, Math.max(0, Math.round(normX * W)));
+            const py = Math.min(H - 1, Math.max(0, Math.round(normY * H)));
+            const idx = (py * W + px) * 4;
+            const lum = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+            const minCh = Math.min(data[idx], data[idx + 1], data[idx + 2]);
+            return (lum * 0.55 + minCh * 0.45);
+        }
+
+        function runOMRDetection(autoScroll = true) {
+            if (!loadedImage) {
+                showToast('Silakan ambil atau upload foto LJK dulu.', 'error');
+                return;
+            }
+
+            const pCanvas = document.getElementById('proc-canvas');
+            const procMaxW = 1400;
+            const scale = loadedImage.width > procMaxW ? procMaxW / loadedImage.width : 1;
+            pCanvas.width = Math.round(loadedImage.width * scale);
+            pCanvas.height = Math.round(loadedImage.height * scale);
+
+            const pCtx = pCanvas.getContext('2d');
+            pCtx.drawImage(loadedImage, 0, 0, pCanvas.width, pCanvas.height);
+
+            const imgData = pCtx.getImageData(0, 0, pCanvas.width, pCanvas.height);
+            const data = imgData.data;
+            const W = pCanvas.width;
+            const H = pCanvas.height;
+
+            for (let gIdx = 0; gIdx < 2; gIdx++) {
+                const quad = grids[gIdx];
+
+                for (let r = 0; r < 10; r++) {
+                    const qIdx = gIdx * 10 + r;
+                    const cellStats = [];
+
+                    for (let c = 1; c < 6; c++) {
+                        const samples = [];
+                        const steps = 16;
+
+                        for (let sy = 0; sy < steps; sy++) {
+                            for (let sx = 0; sx < steps; sx++) {
+                                const relU = 0.20 + (sx / (steps - 1)) * 0.60;
+                                const relV = 0.20 + (sy / (steps - 1)) * 0.60;
+
+                                const u = (c + relU) / 6;
+                                const v = (r + relV) / 10;
+                                const pt = lerpQuad(quad, u, v);
+                                const val = getInkIntensity(data, W, H, pt.x, pt.y);
+
+                                const distCenter = Math.hypot(relU - 0.5, relV - 0.5);
+                                const isOuterRing = distCenter >= 0.14;
+                                const qBit = (relV >= 0.5 ? 2 : 0) + (relU >= 0.5 ? 1 : 0);
+
+                                samples.push({ val, isOuterRing, qBit });
+                            }
+                        }
+
+                        const sortedVals = samples.map(s => s.val).sort((a, b) => a - b);
+                        const localPaperWhite = sortedVals[Math.floor(sortedVals.length * 0.82)] || 215;
+                        const inkCutoff = Math.max(18, localPaperWhite * 0.16);
+
+                        let outerDarkSum = 0;
+                        let outerCount = 0;
+                        const quadHits = [0, 0, 0, 0];
+
+                        samples.forEach(s => {
+                            if (s.isOuterRing) {
+                                outerCount++;
+                                const drop = localPaperWhite - s.val;
+                                if (drop > inkCutoff) {
+                                    outerDarkSum += Math.min(2.5, drop / inkCutoff);
+                                    quadHits[s.qBit]++;
+                                }
+                            }
+                        });
+
+                        const outerScore = (outerDarkSum / Math.max(1, outerCount)) * 100;
+                        const activeQuads = quadHits.filter(h => h >= 2).length;
+                        const weightedScore = outerScore * (activeQuads >= 3 ? 1.3 : (activeQuads === 2 ? 0.85 : 0.35));
+
+                        cellStats.push({
+                            letter: OPTIONS[c - 1],
+                            outerScore,
+                            activeQuads,
+                            weightedScore
+                        });
+                    }
+
+                    const sortedRow = [...cellStats].map(s => s.weightedScore).sort((a, b) => a - b);
+                    const emptyCellFloor = (sortedRow[0] + sortedRow[1]) / 2;
+                    const thresholdMargin = 3.0 + (state.sensitivity * 0.42);
+
+                    const selected = [];
+                    cellStats.forEach(item => {
+                        const excess = item.weightedScore - emptyCellFloor;
+                        if (excess > thresholdMargin && item.activeQuads >= 2 && item.outerScore > 4.0) {
+                            selected.push(item.letter);
+                        }
+                    });
+
+                    state.detectedAnswers[qIdx] = selected;
+                }
+            }
+
+            drawOverlay();
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            showToast('Selesai dipindai! Silakan cek hasil di bawah.');
+
+            if (autoScroll) {
+                setTimeout(scrollToVerification, 250);
+            }
+        }
+
+        // ==================== THUMB-FRIENDLY VERIFICATION LIST ====================
+        function toggleDetectedCell(qIdx, letter) {
+            const arr = state.detectedAnswers[qIdx];
+            const pos = arr.indexOf(letter);
+            if (pos >= 0) {
+                arr.splice(pos, 1);
+            } else {
+                arr.push(letter);
+                arr.sort();
+            }
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            if (loadedImage) drawOverlay();
+        }
+
+        function clearDetectedAnswers() {
+            state.detectedAnswers = Array.from({ length: 20 }, () => []);
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            if (loadedImage) drawOverlay();
+        }
+
+        function renderVerificationList() {
+            const container = document.getElementById('verification-list');
+            container.innerHTML = '';
+
+            for (let i = 0; i < 20; i++) {
+                const studentAns = state.detectedAnswers[i];
+                const keyAns = state.answerKeys[i];
+                const score = calculateQuestionScore(studentAns, keyAns);
+                const isDisqualified = isQuestionDisqualified(studentAns, keyAns);
+
+                const row = document.createElement('div');
+                row.className = 'p-3 flex items-center justify-between gap-2 active:bg-slate-50';
+
+                let buttonsHtml = '';
+                OPTIONS.forEach(opt => {
+                    const isSelected = studentAns.includes(opt);
+                    const isKey = keyAns.includes(opt);
+
+                    let btnClass = 'bg-slate-50 text-slate-700 border-slate-200';
+                    if (isSelected && isKey) {
+                        btnClass = 'bg-emerald-600 text-white border-emerald-700 shadow-xs font-extrabold';
+                    } else if (isSelected && !isKey) {
+                        btnClass = 'bg-red-500 text-white border-red-600 shadow-xs font-extrabold';
+                    } else if (!isSelected && isKey) {
+                        btnClass = 'bg-white text-emerald-700 border-2 border-emerald-500 font-extrabold';
+                    }
+
+                    buttonsHtml += `
+                        <button type="button" onclick="toggleDetectedCell(${i}, '${opt}')"
+                            class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border text-sm flex items-center justify-center transition active:scale-90 ${btnClass}">
+                            ${opt}
+                        </button>
+                    `;
+                });
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-6 text-xs font-extrabold text-slate-500 text-right">${i + 1}.</span>
+                        <div class="flex items-center gap-1.5">${buttonsHtml}</div>
+                    </div>
+                    <div class="flex flex-col items-end shrink-0">
+                        <span class="text-xs font-extrabold px-2 py-1 rounded-lg ${score > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                            +${score}/${keyAns.length}
+                        </span>
+                        ${isDisqualified ? '<span class="text-[10px] font-bold text-red-600 mt-0.5">Gugur</span>' : ''}
+                    </div>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        function updateLiveScoreDisplay() {
+            const res = calculateTotalResult(state.detectedAnswers);
+            document.getElementById('live-raw-score').textContent = res.rawScore;
+            document.getElementById('live-max-score').textContent = res.maxScore;
+            document.getElementById('live-final-grade').textContent = res.finalGrade.toFixed(1);
+
+            const badge = document.getElementById('live-status-badge');
+            const hasAnyAnswer = state.detectedAnswers.some(a => a.length > 0);
+            if (!hasAnyAnswer || res.maxScore === 0) {
+                badge.textContent = 'Kosong';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600';
+            } else if (res.passed) {
+                badge.textContent = 'TUNTAS';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-600 text-white';
+            } else {
+                badge.textContent = 'REMEDIAL';
+                badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-red-600 text-white';
+            }
+        }
+
+        // ==================== UNIVERSAL KEY EDITOR & PERSISTENT SAVE ====================
+        function markKeyDirty() {
+            const badge = document.getElementById('key-saved-badge');
+            badge.textContent = 'Belum Disimpan';
+            badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800';
+        }
+
+        function saveKeyConfiguration() {
+            const subjectInput = document.getElementById('config-subject');
+            const kkmInput = document.getElementById('config-kkm');
+            const subjectVal = subjectInput.value.trim();
+
+            if (!subjectVal) {
+                showToast('Ketik Nama Mata Pelajaran & Kelas terlebih dahulu!', 'error');
+                subjectInput.focus();
+                return;
+            }
+
+            const hasAnyKey = state.answerKeys.some(k => k.length > 0);
+            if (!hasAnyKey) {
+                showToast('Pilih minimal 1 kunci jawaban sebelum menyimpan.', 'error');
+                return;
+            }
+
+            state.subject = subjectVal;
+            state.kkm = parseFloat(kkmInput.value) || 75;
+            state.isConfigured = true;
+
+            localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify({
+                subject: state.subject,
+                kkm: state.kkm,
+                scoringMode: state.scoringMode,
+                answerKeys: state.answerKeys
+            }));
+
+            const badge = document.getElementById('key-saved-badge');
+            badge.textContent = 'Tersimpan';
+            badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+
+            syncConfigUI();
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            renderGradebook();
+            if (loadedImage) drawOverlay();
+
+            const modeName = state.scoringMode === 'fixed' ? 'Tanpa Minus (+1 per Benar)' : 'Pakai Penalti (+1/-1)';
+            showToast(`Kunci "${state.subject}" (${modeName}) berhasil disimpan!`);
+        }
+
+        function resetAllKeys() {
+            state.answerKeys = Array.from({ length: 20 }, () => []);
+            markKeyDirty();
+            renderKeyEditor();
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            if (loadedImage) drawOverlay();
+            showToast('Kunci jawaban dikosongkan. Silakan isi kunci baru lalu Simpan.');
+        }
+
+        function toggleKeyOption(qIdx, letter) {
+            const arr = state.answerKeys[qIdx];
+            const pos = arr.indexOf(letter);
+            if (pos >= 0) {
+                arr.splice(pos, 1);
+            } else {
+                arr.push(letter);
+                arr.sort();
+            }
+            markKeyDirty();
+            renderKeyEditor();
+            renderVerificationList();
+            updateLiveScoreDisplay();
+            if (loadedImage) drawOverlay();
+        }
+
+        function renderKeyEditor() {
+            const container = document.getElementById('key-editor-container');
+            container.innerHTML = '';
+
+            const totalPoints = getMaxPossibleScore();
+            document.getElementById('key-total-points-label').textContent = `Total Bobot: ${totalPoints} poin`;
+
+            for (let qIdx = 0; qIdx < 20; qIdx++) {
+                const keyArr = state.answerKeys[qIdx];
+                let btns = '';
+                OPTIONS.forEach(opt => {
+                    const active = keyArr.includes(opt);
+                    btns += `
+                        <button type="button" onclick="toggleKeyOption(${qIdx}, '${opt}')"
+                            class="w-10 h-10 rounded-xl text-xs font-extrabold border transition active:scale-90 ${active ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200'}">
+                            ${opt}
+                        </button>
+                    `;
+                });
+
+                const row = document.createElement('div');
+                row.className = 'p-3 flex items-center justify-between bg-white';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 text-xs font-extrabold text-slate-700">No.${qIdx + 1}</span>
+                        <div class="flex gap-1.5">${btns}</div>
+                    </div>
+                    <span class="text-[11px] font-bold px-2 py-1 rounded-lg border ${keyArr.length > 0 ? 'text-emerald-800 bg-emerald-50 border-emerald-200' : 'text-slate-400 bg-slate-50 border-slate-200'}">
+                        ${keyArr.length > 0 ? `${keyArr.join(',')} (${keyArr.length})` : 'Kosong'}
+                    </span>
+                `;
+                container.appendChild(row);
+            }
+        }
+
+        // ==================== MOBILE GRADEBOOK, ITEMIZED DETAIL & CSV EXPORT ====================
+        function getRecordItemBreakdown(rec) {
+            const mode = rec.scoringMode && rec.scoringMode.includes('Tanpa Minus') ? 'fixed' : 'penalty';
+            const keys = Array.isArray(rec.keySnapshot) && rec.keySnapshot.length === 20
+                ? rec.keySnapshot
+                : state.answerKeys;
+
+            return Array.from({ length: 20 }, (_, i) => {
+                const rawAnsStr = (rec.answers && rec.answers[i]) ? rec.answers[i] : '';
+                const studentArr = rawAnsStr.split('').filter(ch => OPTIONS.includes(ch));
+                const keyArr = Array.isArray(keys[i]) ? keys[i] : [];
+
+                const maxPt = (Array.isArray(rec.itemMaxScores) && typeof rec.itemMaxScores[i] === 'number')
+                    ? rec.itemMaxScores[i]
+                    : keyArr.length;
+                const score = (Array.isArray(rec.itemScores) && typeof rec.itemScores[i] === 'number')
+                    ? rec.itemScores[i]
+                    : calculateQuestionScore(studentArr, keyArr, mode);
+                const disqualified = isQuestionDisqualified(studentArr, keyArr, mode);
+
+                return {
+                    number: i + 1,
+                    studentArr,
+                    keyArr,
+                    score,
+                    maxPt,
+                    disqualified
+                };
+            });
+        }
+
+        function saveToGradebook() {
+            const nameInput = document.getElementById('student-name');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast('Isi Nama Lengkap Siswa terlebih dahulu!', 'error');
+                nameInput.focus();
+                return;
+            }
+
+            const res = calculateTotalResult(state.detectedAnswers);
+            if (res.maxScore === 0) {
+                showToast('Atur & Simpan Kunci Jawaban dulu di tab Kunci!', 'error');
+                switchTab('kunci');
+                return;
+            }
+
+            const itemScores = state.detectedAnswers.map((ansArr, i) =>
+                calculateQuestionScore(ansArr, state.answerKeys[i])
+            );
+            const itemMaxScores = state.answerKeys.map(k => k.length);
+            const keySnapshot = state.answerKeys.map(k => [...k]);
+
+            const record = {
+                id: Date.now(),
+                name: name,
+                subject: state.subject || 'Ujian PG Kompleks',
+                scoringMode: state.scoringMode === 'fixed' ? 'Tanpa Minus (+1 per Benar)' : 'Pakai Penalti (+1/-1)',
+                rawScore: res.rawScore,
+                maxScore: res.maxScore,
+                finalGrade: Number(res.finalGrade.toFixed(1)),
+                answers: state.detectedAnswers.map(a => a.join('')),
+                itemScores,
+                itemMaxScores,
+                keySnapshot
+            };
+
+            state.gradebook.unshift(record);
+            localStorage.setItem(STORAGE_KEY_GRADEBOOK, JSON.stringify(state.gradebook));
+
+            nameInput.value = '';
+            clearDetectedAnswers();
+            renderGradebook();
+            showToast(`Nilai ${record.name} (${record.finalGrade}) tersimpan!`);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openStudentDetailModal(id) {
+            const rec = state.gradebook.find(r => r.id === id);
+            if (!rec) return;
+
+            const isPass = rec.finalGrade >= state.kkm;
+            document.getElementById('detail-subject-badge').textContent = rec.subject || 'Ujian PGK';
+            document.getElementById('detail-mode-text').textContent = rec.scoringMode || 'Pakai Penalti (+1/-1)';
+            document.getElementById('detail-student-name').textContent = rec.name;
+            document.getElementById('detail-raw-score').textContent = `${rec.rawScore}/${rec.maxScore}`;
+            document.getElementById('detail-final-grade').textContent = rec.finalGrade.toFixed(1);
+
+            const statusBadge = document.getElementById('detail-status-badge');
+            statusBadge.textContent = isPass ? 'TUNTAS' : 'REMEDIAL';
+            statusBadge.className = `text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isPass ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}`;
+
+            const breakdown = getRecordItemBreakdown(rec);
+            const quickGrid = document.getElementById('detail-quick-grid');
+            const tbody = document.getElementById('detail-items-tbody');
+            quickGrid.innerHTML = '';
+            tbody.innerHTML = '';
+
+            breakdown.forEach(item => {
+                // Quick Grid Cell
+                let tileClass = 'bg-red-50 text-red-700 border-red-200';
+                if (item.maxPt === 0) {
+                    tileClass = 'bg-slate-100 text-slate-400 border-slate-200';
+                } else if (item.score >= item.maxPt) {
+                    tileClass = 'bg-emerald-600 text-white border-emerald-700';
+                } else if (item.score > 0) {
+                    tileClass = 'bg-amber-100 text-amber-900 border-amber-300';
+                }
+
+                const tile = document.createElement('div');
+                tile.className = `rounded-xl border py-1.5 px-1 text-center flex flex-col items-center justify-center ${tileClass}`;
+                tile.innerHTML = `
+                    <span class="text-[10px] font-bold opacity-80 leading-none">No.${item.number}</span>
+                    <span class="text-xs font-extrabold mt-0.5 leading-none">${item.score}/${item.maxPt}</span>
+                `;
+                quickGrid.appendChild(tile);
+
+                // Table Row
+                let studentBadgesHtml = '<span class="text-slate-400 italic text-[11px]">Kosong</span>';
+                if (item.studentArr.length > 0) {
+                    studentBadgesHtml = item.studentArr.map(opt => {
+                        const isMatch = item.keyArr.includes(opt);
+                        const pillStyle = isMatch
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                            : 'bg-red-100 text-red-700 border-red-300 line-through';
+                        return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md border text-[11px] font-extrabold mr-1 ${pillStyle}">${opt}</span>`;
+                    }).join('');
+                }
+
+                let keyBadgesHtml = '<span class="text-slate-400 italic text-[11px]">-</span>';
+                if (item.keyArr.length > 0) {
+                    keyBadgesHtml = item.keyArr.map(opt =>
+                        `<span class="inline-flex items-center justify-center w-6 h-6 rounded-md border border-slate-300 bg-slate-50 text-slate-700 text-[11px] font-extrabold mr-1">${opt}</span>`
+                    ).join('');
+                }
+
+                let scoreBadgeClass = 'bg-red-50 text-red-700 border-red-200';
+                if (item.maxPt === 0) {
+                    scoreBadgeClass = 'bg-slate-100 text-slate-500 border-slate-200';
+                } else if (item.score >= item.maxPt) {
+                    scoreBadgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+                } else if (item.score > 0) {
+                    scoreBadgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 text-center font-extrabold text-slate-700">${item.number}</td>
+                    <td class="py-2.5 px-3">${studentBadgesHtml}</td>
+                    <td class="py-2.5 px-3">${keyBadgesHtml}</td>
+                    <td class="py-2.5 px-3 text-right">
+                        <span class="inline-block text-[11px] font-extrabold px-2 py-0.5 rounded-lg border ${scoreBadgeClass}">
+                            ${item.score}/${item.maxPt}
+                        </span>
+                        ${item.disqualified ? '<span class="block text-[9px] font-bold text-red-600 mt-0.5">Gugur</span>' : ''}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('student-detail-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeStudentDetailModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('student-detail-modal').classList.add('hidden');
+        }
+
+        function deleteGradeRecord(id, event) {
+            if (event) event.stopPropagation();
+            state.gradebook = state.gradebook.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEY_GRADEBOOK, JSON.stringify(state.gradebook));
+            renderGradebook();
+            showToast('Data nilai dihapus.');
+        }
+
+        function clearGradebook() {
+            if (state.gradebook.length === 0) return;
+            state.gradebook = [];
+            localStorage.setItem(STORAGE_KEY_GRADEBOOK, JSON.stringify(state.gradebook));
+            renderGradebook();
+            showToast('Semua data rekap dibersihkan.');
+        }
+
+        function renderGradebook() {
+            const container = document.getElementById('gradebook-cards-container');
+            const navBadge = document.getElementById('nav-rekap-badge');
+            const total = state.gradebook.length;
+            navBadge.textContent = total;
+
+            const avg = total > 0 ? (state.gradebook.reduce((s, r) => s + r.finalGrade, 0) / total) : 0;
+            const passCount = state.gradebook.filter(r => r.finalGrade >= state.kkm).length;
+            const failCount = total - passCount;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-avg').textContent = avg.toFixed(1);
+            document.getElementById('stat-pass').textContent = passCount;
+            document.getElementById('stat-fail').textContent = failCount;
+
+            if (total === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-400">
+                        Belum ada data nilai siswa tersimpan. Pindai LJK pada tab <strong>Scan HP</strong> lalu simpan nilainya.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = '';
+            state.gradebook.forEach((rec, idx) => {
+                const isPass = rec.finalGrade >= state.kkm;
+                const card = document.createElement('div');
+                card.onclick = () => openStudentDetailModal(rec.id);
+                card.className = 'cursor-pointer bg-white rounded-2xl p-4 border border-slate-200 hover:border-emerald-300 shadow-xs flex items-center justify-between gap-3 transition active:scale-[0.99]';
+                card.innerHTML = `
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-400">#${total - idx}</span>
+                            <h3 class="font-extrabold text-slate-800 text-sm truncate">${rec.name}</h3>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5">
+                            ${rec.subject} • Poin: <strong>${rec.rawScore}/${rec.maxScore}</strong>
+                        </div>
+                        <div class="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                            <i data-lucide="list-checks" class="w-3.5 h-3.5"></i>
+                            <span>Detail Skor Per Nomor</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <div class="text-right">
+                            <div class="text-lg font-extrabold leading-none ${isPass ? 'text-emerald-700' : 'text-red-600'}">${rec.finalGrade.toFixed(1)}</div>
+                            <span class="inline-block mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${isPass ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+                                ${isPass ? 'TUNTAS' : 'REMEDIAL'}
+                            </span>
+                        </div>
+                        <button onclick="deleteGradeRecord(${rec.id}, event)" class="w-10 h-10 rounded-xl bg-slate-50 active:bg-red-50 text-slate-400 hover:text-red-600 flex items-center justify-center" title="Hapus Data">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function exportToCSV() {
+            if (state.gradebook.length === 0) {
+                showToast('Belum ada data nilai untuk diekspor.', 'error');
+                return;
+            }
+
+            const headers = [
+                'No', 'Nama Lengkap', 'Mata Pelajaran', 'Mode Penskoran', 'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
+                ...Array.from({ length: 20 }, (_, i) => `Jwb_${i+1}`),
+                ...Array.from({ length: 20 }, (_, i) => `Skor_${i+1}`)
+            ];
+
+            const rows = state.gradebook.map((rec, idx) => {
+                const status = rec.finalGrade >= state.kkm ? 'TUNTAS' : 'REMEDIAL';
+                const breakdown = getRecordItemBreakdown(rec);
+                return [
+                    idx + 1,
+                    `"${rec.name.replace(/"/g, '""')}"`,
+                    `"${rec.subject}"`,
+                    `"${rec.scoringMode || 'Pakai Penalti (+1/-1)'}"`,
+                    rec.rawScore,
+                    rec.maxScore,
+                    rec.finalGrade.toFixed(1),
+                    status,
+                    ...(rec.answers || Array(20).fill('')),
+                    ...breakdown.map(b => b.score)
+                ].join(',');
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Rekap_Nilai_Koreksi_Literasi_PGK_MIS_Tanbihul_Athfal.csv`;
+            link.click();
+            URL.revokeObjectURL(url);
+            showToast('File Excel (.CSV) beserta rincian skor per nomor berhasil diunduh!');
+        }
+    </script>
+</body>
+</html>
