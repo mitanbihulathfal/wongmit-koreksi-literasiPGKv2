@@ -12,6 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- SheetJS (XLSX Export Engine) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -511,14 +513,19 @@
                 </div>
             </div>
 
-            <div class="flex gap-2.5">
-                <button onclick="exportToCSV()" class="flex-1 bg-emerald-700 active:bg-emerald-800 text-white text-sm font-extrabold py-3.5 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 min-h-[48px]">
-                    <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
-                    Ekspor Excel (.CSV)
+            <!-- Export Actions (.XLSX Primary + .CSV Secondary + Clear) -->
+            <div class="grid grid-cols-12 gap-2">
+                <button onclick="exportToXLSX()" class="col-span-6 sm:col-span-7 bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-extrabold py-3.5 px-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-1.5 min-h-[48px]">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
+                    <span>Unduh Excel (.XLSX)</span>
                 </button>
-                <button onclick="clearGradebook()" class="bg-red-50 active:bg-red-100 text-red-700 border border-red-200 text-xs font-bold px-4 py-3.5 rounded-2xl transition flex items-center justify-center gap-1.5 min-h-[48px]">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                    Hapus
+                <button onclick="exportToCSV()" class="col-span-3 sm:col-span-3 bg-white active:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold py-3.5 px-2.5 rounded-2xl transition flex items-center justify-center gap-1 min-h-[48px]" title="Unduh format CSV">
+                    <i data-lucide="file-text" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                    <span>.CSV</span>
+                </button>
+                <button onclick="clearGradebook()" class="col-span-3 sm:col-span-2 bg-red-50 active:bg-red-100 text-red-700 border border-red-200 text-xs font-bold py-3.5 px-2 rounded-2xl transition flex items-center justify-center gap-1 min-h-[48px]" title="Hapus Semua Data">
+                    <i data-lucide="trash-2" class="w-4 h-4 shrink-0"></i>
+                    <span class="sm:inline">Hapus</span>
                 </button>
             </div>
 
@@ -545,7 +552,7 @@
                     </li>
                     <li class="flex gap-3">
                         <span class="w-6 h-6 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>. Tap tombol <strong>Detail Skor</strong> pada tab <strong>Rekap</strong> untuk melihat rincian per nomor soal.</div>
+                        <div><strong>Verifikasi & Simpan:</strong> Tekan <strong>Pindai Silangan (X)</strong>, cek tombol A–E di bawah foto (tap jika ada koreksi), ketik Nama Siswa, lalu tekan <strong>Simpan Nilai ke Rekap</strong>. Buka tab <strong>Rekap</strong> untuk melihat <strong>Detail Skor Per Nomor</strong> atau mengunduh hasil dalam format <strong>Excel (.XLSX)</strong>.</div>
                     </li>
                 </ol>
             </div>
@@ -1734,7 +1741,7 @@
             }
         }
 
-        // ==================== MOBILE GRADEBOOK, ITEMIZED DETAIL & CSV EXPORT ====================
+        // ==================== MOBILE GRADEBOOK, ITEMIZED DETAIL & XLSX / CSV EXPORT ====================
         function getRecordItemBreakdown(rec) {
             const mode = rec.scoringMode && rec.scoringMode.includes('Tanpa Minus') ? 'fixed' : 'penalty';
             const keys = Array.isArray(rec.keySnapshot) && rec.keySnapshot.length === 20
@@ -1982,19 +1989,160 @@
             lucide.createIcons();
         }
 
+        function sanitizeFileSlug(str) {
+            return (str || 'Ujian_PGK')
+                .trim()
+                .replace(/[^a-zA-Z0-9_-]+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'Ujian_PGK';
+        }
+
+        function exportToXLSX() {
+            if (state.gradebook.length === 0) {
+                showToast('Belum ada data nilai untuk diekspor.', 'error');
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                showToast('Pustaka Excel gagal dimuat. Periksa koneksi internet Anda lalu coba lagi.', 'error');
+                return;
+            }
+
+            // Reverse order so student #1 scanned appears first in Excel
+            const chronologicalRecords = [...state.gradebook].reverse();
+            const wb = XLSX.utils.book_new();
+
+            // --- SHEET 1: REKAP NILAI & RINCIAN SKOR PER NOMOR ---
+            const headers1 = [
+                'No', 'Nama Lengkap', 'Mata Pelajaran', 'Mode Penskoran',
+                'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
+                ...Array.from({ length: 20 }, (_, i) => `Skor_${i + 1}`),
+                ...Array.from({ length: 20 }, (_, i) => `Jwb_${i + 1}`)
+            ];
+
+            const rows1 = chronologicalRecords.map((rec, idx) => {
+                const status = rec.finalGrade >= state.kkm ? 'TUNTAS' : 'REMEDIAL';
+                const breakdown = getRecordItemBreakdown(rec);
+                return [
+                    idx + 1,
+                    rec.name,
+                    rec.subject,
+                    rec.scoringMode || 'Pakai Penalti (+1/-1)',
+                    rec.rawScore,
+                    rec.maxScore,
+                    Number(rec.finalGrade.toFixed(1)),
+                    status,
+                    ...breakdown.map(b => b.score),
+                    ...(rec.answers || Array(20).fill(''))
+                ];
+            });
+
+            // Summary Row at the bottom of Sheet 1
+            const totalStudents = chronologicalRecords.length;
+            const avgRaw = chronologicalRecords.reduce((s, r) => s + r.rawScore, 0) / totalStudents;
+            const avgGrade = chronologicalRecords.reduce((s, r) => s + r.finalGrade, 0) / totalStudents;
+            const passCount = chronologicalRecords.filter(r => r.finalGrade >= state.kkm).length;
+
+            const itemAvgRow = Array.from({ length: 20 }, (_, qIdx) => {
+                const sumQ = chronologicalRecords.reduce((acc, rec) => {
+                    const b = getRecordItemBreakdown(rec)[qIdx];
+                    return acc + b.score;
+                }, 0);
+                return Number((sumQ / totalStudents).toFixed(2));
+            });
+
+            rows1.push([]);
+            rows1.push([
+                '', 'RATA-RATA KELAS', '', `KKM: ${state.kkm}`,
+                Number(avgRaw.toFixed(2)), '', Number(avgGrade.toFixed(1)),
+                `Tuntas: ${passCount}/${totalStudents}`,
+                ...itemAvgRow,
+                ...Array(20).fill('')
+            ]);
+
+            const ws1Data = [headers1, ...rows1];
+            const ws1 = XLSX.utils.aoa_to_sheet(ws1Data);
+
+            // Auto-fit column widths for Sheet 1
+            ws1['!cols'] = headers1.map((h, colIdx) => {
+                if (colIdx === 0) return { wch: 5 };
+                if (colIdx === 1) return { wch: 26 };
+                if (colIdx === 2) return { wch: 18 };
+                if (colIdx === 3) return { wch: 24 };
+                if (colIdx >= 4 && colIdx <= 7) return { wch: 14 };
+                return { wch: 8 };
+            });
+
+            XLSX.utils.book_append_sheet(wb, ws1, 'Rekap & Skor Per Nomor');
+
+            // --- SHEET 2: ANALISIS PENGUASAAN BUTIR SOAL (NO 1-20) ---
+            const headers2 = [
+                'Nomor Soal', 'Kunci Jawaban', 'Bobot Maksimal',
+                'Rata-Rata Skor Kelas', 'Persentase Penguasaan (%)', 'Kategori Penguasaan'
+            ];
+
+            const rows2 = Array.from({ length: 20 }, (_, qIdx) => {
+                const keyStr = (state.answerKeys[qIdx] || []).join(', ') || '-';
+                const maxPt = (state.answerKeys[qIdx] || []).length;
+
+                let totalItemScore = 0;
+                let totalItemMax = 0;
+                chronologicalRecords.forEach(rec => {
+                    const b = getRecordItemBreakdown(rec)[qIdx];
+                    totalItemScore += b.score;
+                    totalItemMax += b.maxPt;
+                });
+
+                const avgScore = totalStudents > 0 ? totalItemScore / totalStudents : 0;
+                const masteryPct = totalItemMax > 0 ? (totalItemScore / totalItemMax) * 100 : 0;
+
+                let category = 'Perlu Remedial';
+                if (totalItemMax === 0) category = 'Kunci Kosong';
+                else if (masteryPct >= 80) category = 'Sangat Dikuasai';
+                else if (masteryPct >= 65) category = 'Cukup Dikuasai';
+
+                return [
+                    `Soal No. ${qIdx + 1}`,
+                    keyStr,
+                    maxPt,
+                    Number(avgScore.toFixed(2)),
+                    Number(masteryPct.toFixed(1)),
+                    category
+                ];
+            });
+
+            const ws2 = XLSX.utils.aoa_to_sheet([headers2, ...rows2]);
+            ws2['!cols'] = [
+                { wch: 14 },
+                { wch: 18 },
+                { wch: 16 },
+                { wch: 22 },
+                { wch: 26 },
+                { wch: 20 }
+            ];
+
+            XLSX.utils.book_append_sheet(wb, ws2, 'Analisis Butir Soal');
+
+            const subjectSlug = sanitizeFileSlug(state.subject);
+            const fileName = `Rekap_Nilai_${subjectSlug}_MIS_Tanbihul_Athfal.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`File Excel "${fileName}" berhasil diunduh!`);
+        }
+
         function exportToCSV() {
             if (state.gradebook.length === 0) {
                 showToast('Belum ada data nilai untuk diekspor.', 'error');
                 return;
             }
 
+            const chronologicalRecords = [...state.gradebook].reverse();
+
             const headers = [
                 'No', 'Nama Lengkap', 'Mata Pelajaran', 'Mode Penskoran', 'Poin Mentah', 'Skor Maksimal', 'Nilai Akhir', 'Status',
-                ...Array.from({ length: 20 }, (_, i) => `Jwb_${i+1}`),
-                ...Array.from({ length: 20 }, (_, i) => `Skor_${i+1}`)
+                ...Array.from({ length: 20 }, (_, i) => `Skor_${i + 1}`),
+                ...Array.from({ length: 20 }, (_, i) => `Jwb_${i + 1}`)
             ];
 
-            const rows = state.gradebook.map((rec, idx) => {
+            const rows = chronologicalRecords.map((rec, idx) => {
                 const status = rec.finalGrade >= state.kkm ? 'TUNTAS' : 'REMEDIAL';
                 const breakdown = getRecordItemBreakdown(rec);
                 return [
@@ -2006,20 +2154,21 @@
                     rec.maxScore,
                     rec.finalGrade.toFixed(1),
                     status,
-                    ...(rec.answers || Array(20).fill('')),
-                    ...breakdown.map(b => b.score)
+                    ...breakdown.map(b => b.score),
+                    ...(rec.answers || Array(20).fill(''))
                 ].join(',');
             });
 
+            const subjectSlug = sanitizeFileSlug(state.subject);
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `Rekap_Nilai_Koreksi_Literasi_PGK_MIS_Tanbihul_Athfal.csv`;
+            link.download = `Rekap_Nilai_${subjectSlug}_MIS_Tanbihul_Athfal.csv`;
             link.click();
             URL.revokeObjectURL(url);
-            showToast('File Excel (.CSV) beserta rincian skor per nomor berhasil diunduh!');
+            showToast('File CSV berhasil diunduh!');
         }
     </script>
 </body>
